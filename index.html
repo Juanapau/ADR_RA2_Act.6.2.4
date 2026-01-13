@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Creación de Base de Datos en Access</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(196, 30, 58, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(196, 30, 58, 0.1) 0%, transparent 50%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 30px;
+            background: linear-gradient(135deg, #c41e3a 0%, #8b0000 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(196, 30, 58, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            to { left: 100%; }
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 15px;
+            font-weight: 800;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            opacity: 0.95;
+            font-weight: 500;
+        }
+
+        .progress-container {
+            background: #000;
+            border-radius: 20px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background: #1a1a1a;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 3px 10px rgba(0,0,0,0.7);
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #c41e3a 0%, #ff4d6d 50%, #c41e3a 100%);
+            background-size: 200% 100%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            animation: gradient-slide 2s ease infinite;
+        }
+
+        @keyframes gradient-slide {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .mini-step {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .mini-step.active {
+            border-color: #c41e3a;
+            background: rgba(196, 30, 58, 0.2);
+            box-shadow: 0 0 20px rgba(196, 30, 58, 0.5);
+        }
+
+        .mini-step.completed {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .mini-step-number {
+            display: block;
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .step-nav {
+            background: #000;
+            border-radius: 20px;
+            padding: 30px;
+            height: fit-content;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: sticky;
+            top: 20px;
+        }
+
+        .nav-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 25px;
+            color: #c41e3a;
+            text-align: center;
+        }
+
+        .step-item {
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .step-item:hover {
+            background: #2a2a2a;
+            transform: translateX(5px);
+        }
+
+        .step-item.active {
+            background: linear-gradient(135deg, rgba(196, 30, 58, 0.3) 0%, rgba(139, 0, 0, 0.3) 100%);
+            border-left-color: #c41e3a;
+            box-shadow: 0 5px 20px rgba(196, 30, 58, 0.4);
+        }
+
+        .step-item.completed {
+            background: rgba(34, 197, 94, 0.1);
+            border-left-color: #22c55e;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: #c41e3a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+
+        .step-item.completed .step-number {
+            background: #22c55e;
+        }
+
+        .step-label {
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .content-area {
+            background: #000;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            min-height: 600px;
+        }
+
+        .step-content {
+            display: none;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            color: #c41e3a;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 800;
+            border-bottom: 3px solid #c41e3a;
+            padding-bottom: 15px;
+            position: relative;
+        }
+
+        h2::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            width: 100px;
+            height: 3px;
+            background: #fff;
+        }
+
+        h3 {
+            color: #ff4d6d;
+            margin: 30px 0 20px;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .instruction-box {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+            border-left: 5px solid #c41e3a;
+            padding: 30px;
+            margin: 25px 0;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        .instruction-box h3 {
+            margin-top: 0;
+        }
+
+        .instruction-box p, .instruction-box li {
+            line-height: 1.9;
+            font-size: 1.05em;
+        }
+
+        .instruction-box ul {
+            margin-left: 30px;
+            margin-top: 15px;
+        }
+
+        .simulator-area {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: #000;
+            padding: 40px;
+            border-radius: 15px;
+            margin: 30px 0;
+            box-shadow: inset 0 3px 15px rgba(0,0,0,0.15);
+            min-height: 400px;
+        }
+
+        .table-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .table-card {
+            background: #fff;
+            border: 3px solid #dee2e6;
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .table-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(196, 30, 58, 0.3);
+        }
+
+        .table-card.completed {
+            border-color: #22c55e;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+
+        .table-card h4 {
+            color: #c41e3a;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid #c41e3a;
+            padding-bottom: 12px;
+        }
+
+        .checkmark {
+            color: #22c55e;
+            font-size: 1.6em;
+            display: none;
+            animation: pop 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .table-card.completed .checkmark {
+            display: inline;
+        }
+
+        .field-list {
+            list-style: none;
+            margin: 20px 0;
+        }
+
+        .field-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .field-item:hover {
+            background: #fff5f7;
+            border-color: #c41e3a;
+        }
+
+        .field-item.added {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border-color: #22c55e;
+            box-shadow: 0 3px 10px rgba(34, 197, 94, 0.2);
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #c41e3a;
+        }
+
+        .field-name {
+            font-weight: 500;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95em;
+        }
+
+        .key-icon {
+            color: #f59e0b;
+            font-size: 1.2em;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #c41e3a 0%, #8b0000 100%);
+            color: #fff;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.15em;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin: 15px 8px;
+            box-shadow: 0 8px 20px rgba(196, 30, 58, 0.4);
+            font-family: 'Poppins', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(196, 30, 58, 0.6);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: linear-gradient(135deg, #4a4a4a 0%, #2a2a2a 100%);
+            cursor: not-allowed;
+            box-shadow: none;
+            opacity: 0.6;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #333 0%, #1a1a1a 100%);
+        }
+
+        .btn-container {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #2a2a2a;
+        }
+
+        .alert {
+            padding: 20px 30px;
+            border-radius: 12px;
+            margin: 25px 0;
+            display: none;
+            font-weight: 600;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert.success {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            color: #166534;
+            border-left: 5px solid #22c55e;
+            display: block;
+        }
+
+        .alert.error {
+            background: linear-gradient(135deg, #fee 0%, #fecaca 100%);
+            color: #991b1b;
+            border-left: 5px solid #ef4444;
+            display: block;
+        }
+
+        .relation-option, .integrity-option {
+            background: #fff;
+            padding: 25px;
+            margin: 15px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .relation-option:hover, .integrity-option:hover {
+            border-color: #c41e3a;
+            background: #fff5f7;
+            transform: translateX(5px);
+        }
+
+        .relation-option.selected, .integrity-option.selected {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border-color: #22c55e;
+            box-shadow: 0 5px 20px rgba(34, 197, 94, 0.3);
+        }
+
+        .option-content {
+            flex: 1;
+        }
+
+        .option-title {
+            color: #c41e3a;
+            font-weight: 700;
+            font-size: 1.2em;
+            margin-bottom: 8px;
+        }
+
+        .option-desc {
+            color: #666;
+            line-height: 1.7;
+        }
+
+        .option-detail {
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 5px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .diagram-container {
+            background: #fff;
+            padding: 40px;
+            border-radius: 15px;
+            margin: 30px 0;
+            overflow-x: auto;
+            box-shadow: inset 0 3px 15px rgba(0,0,0,0.1);
+        }
+
+        .diagram-canvas {
+            position: relative;
+            min-width: 1000px;
+            height: 650px;
+            margin: 0 auto;
+        }
+
+        .table-box {
+            position: absolute;
+            background: #fff;
+            border: 4px solid #c41e3a;
+            border-radius: 12px;
+            min-width: 240px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .table-box h5 {
+            background: linear-gradient(135deg, #c41e3a 0%, #8b0000 100%);
+            color: #fff;
+            padding: 15px 20px;
+            margin: 0;
+            font-size: 1.2em;
+            font-weight: 700;
+        }
+
+        .table-fields {
+            padding: 15px;
+        }
+
+        .table-field {
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9em;
+            color: #333;
+        }
+
+        .table-field:last-child {
+            border-bottom: none;
+        }
+
+        .pk-field {
+            font-weight: 700;
+            color: #c41e3a;
+        }
+
+        .fk-field {
+            color: #0066cc;
+            font-style: italic;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+
+        .info-card {
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 5px solid #c41e3a;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .info-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .info-card h4 {
+            color: #c41e3a;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+            font-weight: 700;
+        }
+
+        .info-card p {
+            color: #666;
+            line-height: 1.7;
+        }
+
+        .success-box {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border: 3px solid #22c55e;
+            border-radius: 15px;
+            padding: 35px;
+            margin: 30px 0;
+            box-shadow: 0 10px 30px rgba(34, 197, 94, 0.3);
+        }
+
+        .success-box h3 {
+            color: #166534;
+            margin-top: 0;
+        }
+
+        .success-box ul {
+            color: #166534;
+            margin-left: 30px;
+            line-height: 2.2;
+            font-weight: 600;
+        }
+
+        .warning-box {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+            border: 3px solid #ffc107;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+        }
+
+        .warning-box h4 {
+            color: #856404;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .warning-box p {
+            color: #856404;
+            line-height: 1.8;
+        }
+
+        .legend-box {
+            background: #fff;
+            border: 3px solid #c41e3a;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 25px 0;
+        }
+
+        .legend-box h3 {
+            color: #c41e3a;
+            margin-top: 0;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 60px;
+            padding: 30px;
+            color: #888;
+            border-top: 2px solid #2a2a2a;
+        }
+
+        footer p {
+            margin: 8px 0;
+            font-size: 1.05em;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .step-nav {
+                position: static;
+            }
+
+            h1 {
+                font-size: 2.2em;
+            }
+
+            .table-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            h2 {
+                font-size: 2em;
+            }
+
+            .content-area, .step-nav, header {
+                padding: 25px;
+            }
+
+            .simulator-area {
+                padding: 25px;
+            }
+        }
+
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .relationship-line {
+            stroke: #c41e3a;
+            stroke-width: 4;
+            fill: none;
+            stroke-linecap: round;
+        }
+
+        .relationship-circle {
+            fill: #c41e3a;
+        }
+
+        .relationship-label {
+            fill: #c41e3a;
+            font-weight: 700;
+            font-size: 18px;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .table-box {
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗄️ Simulador: Creación de Base de Datos en Access</h1>
+            <p class="subtitle">Desarrollo y Administración de Aplicaciones Informáticas</p>
+            <p class="subtitle">Ing. Juana Altagracia Paulino</p>
+        </header>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+            <div class="steps-grid">
+                <div class="mini-step active" data-mini="1">
+                    <span class="mini-step-number">1</span>
+                    <div style="font-size: 0.85em; font-weight: 600;">Introducción</div>
+                </div>
+                <div class="mini-step" data-mini="2">
+                    <span class="mini-step-number">2</span>
+                    <div style="font-size: 0.85em; font-weight: 600;">Tablas</div>
+                </div>
+                <div class="mini-step" data-mini="3">
+                    <span class="mini-step-number">3</span>
+                    <div style="font-size: 0.85em; font-weight: 600;">Claves PK</div>
+                </div>
+                <div class="mini-step" data-mini="4">
+                    <span class="mini-step-number">4</span>
+                    <div style="font-size: 0.85em; font-weight: 600;">Relaciones</div>
+                </div>
+                <div class="mini-step" data-mini="5">
+                    <span class="mini-step-number">5</span>
+                    <div style="font-size: 0.85em; font-weight: 600;">Integridad</div>
+                </div>
+                <div class="mini-step" data-mini="6">
+                    <span class="mini-step-number">6</span>
+                    <div style="font-size: 0.85em; font-weight: 600;">Diagrama</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <div class="step-nav">
+                <h3 class="nav-title">NAVEGACIÓN</h3>
+                <div class="step-item active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Introducción</div>
+                </div>
+                <div class="step-item" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Crear Tablas</div>
+                </div>
+                <div class="step-item" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Claves Primarias</div>
+                </div>
+                <div class="step-item" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-label">Crear Relaciones</div>
+                </div>
+                <div class="step-item" data-step="5">
+                    <div class="step-number">5</div>
+                    <div class="step-label">Integridad Referencial</div>
+                </div>
+                <div class="step-item" data-step="6">
+                    <div class="step-number">6</div>
+                    <div class="step-label">Diagrama Final</div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <!-- PASO 1: INTRODUCCIÓN -->
+                <div class="step-content active" id="step1">
+                    <h2>📚 Paso 1: Introducción a la Base de Datos</h2>
+                    
+                    <div class="instruction-box">
+                        <h3>Objetivos de la Actividad</h3>
+                        <p>En esta actividad aprenderás a:</p>
+                        <ul>
+                            <li>Crear una base de datos completa en Microsoft Access</li>
+                            <li>Diseñar tablas con sus campos y tipos de datos</li>
+                            <li>Establecer claves primarias correctamente</li>
+                            <li>Crear relaciones entre tablas</li>
+                            <li>Configurar la integridad referencial</li>
+                            <li>Verificar el diagrama de relaciones</li>
+                        </ul>
+                        
+                        <div style="margin-top: 25px; padding: 20px; background: rgba(196, 30, 58, 0.1); border-radius: 10px; border-left: 4px solid #c41e3a;">
+                            <h4 style="color: #c41e3a; margin-bottom: 10px;">💡 Consejo Profesional</h4>
+                            <p>Al finalizar el simulador, podrás descargar un <strong>script SQL completo</strong> que podrás importar directamente en Microsoft Access para crear toda la estructura automáticamente.</p>
+                        </div>
+                    </div>
+
+                    <div class="simulator-area">
+                        <h3 style="color: #c41e3a;">🎯 Sistema de Gestión de Ventas</h3>
+                        <p style="margin: 25px 0; line-height: 1.9; font-size: 1.1em; color: #333;">
+                            Vamos a crear una base de datos para gestionar las ventas de una empresa. 
+                            Esta base de datos incluirá información sobre productos, clientes, ventas y 
+                            los detalles de cada venta.
+                        </p>
+
+                        <div class="info-grid">
+                            <div class="info-card">
+                                <h4>📦 Productos</h4>
+                                <p>Catálogo de productos disponibles para la venta con precios y existencias</p>
+                            </div>
+                            <div class="info-card">
+                                <h4>👥 Clientes</h4>
+                                <p>Información completa de contacto de los clientes</p>
+                            </div>
+                            <div class="info-card">
+                                <h4>🛒 Ventas</h4>
+                                <p>Registro de todas las transacciones realizadas</p>
+                            </div>
+                            <div class="info-card">
+                                <h4>📋 Detalle Ventas</h4>
+                                <p>Productos específicos incluidos en cada venta</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-container">
+                        <button class="btn" onclick="nextStep()">Comenzar →</button>
+                    </div>
+                </div>
+
+                <!-- PASO 2: CREAR TABLAS -->
+                <div class="step-content" id="step2">
+                    <h2>📋 Paso 2: Crear las Tablas</h2>
+                    
+                    <div class="instruction-box">
+                        <h3>Instrucciones</h3>
+                        <p>En Microsoft Access, ve a <strong>Crear → Diseño de tabla</strong>. 
+                        Marca cada campo a medida que lo agregues en Access. Completa todas las tablas para continuar.</p>
+                    </div>
+
+                    <div class="simulator-area">
+                        <div class="table-grid">
+                            <!-- Tabla Productos -->
+                            <div class="table-card" id="tableProductos">
+                                <h4>
+                                    <span id="checkProductos" class="checkmark">✓</span>
+                                    📦 Productos
+                                </h4>
+                                <ul class="field-list">
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="productos" data-field="id">
+                                        <span class="field-name">ID_Producto (Autonumérico)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="productos" data-field="nombre">
+                                        <span class="field-name">Nombre (Texto corto)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="productos" data-field="precio">
+                                        <span class="field-name">Precio (Moneda)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="productos" data-field="stock">
+                                        <span class="field-name">Stock (Número)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="productos" data-field="categoria">
+                                        <span class="field-name">Categoría (Texto corto)</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Tabla Clientes -->
+                            <div class="table-card" id="tableClientes">
+                                <h4>
+                                    <span id="checkClientes" class="checkmark">✓</span>
+                                    👥 Clientes
+                                </h4>
+                                <ul class="field-list">
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="clientes" data-field="id">
+                                        <span class="field-name">ID_Cliente (Autonumérico)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="clientes" data-field="nombre">
+                                        <span class="field-name">Nombre (Texto corto)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="clientes" data-field="apellido">
+                                        <span class="field-name">Apellido (Texto corto)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="clientes" data-field="email">
+                                        <span class="field-name">Email (Texto corto)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="clientes" data-field="telefono">
+                                        <span class="field-name">Teléfono (Texto corto)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="clientes" data-field="direccion">
+                                        <span class="field-name">Dirección (Texto corto)</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Tabla Ventas -->
+                            <div class="table-card" id="tableVentas">
+                                <h4>
+                                    <span id="checkVentas" class="checkmark">✓</span>
+                                    🛒 Ventas
+                                </h4>
+                                <ul class="field-list">
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="ventas" data-field="id">
+                                        <span class="field-name">ID_Venta (Autonumérico)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="ventas" data-field="fecha">
+                                        <span class="field-name">Fecha (Fecha/Hora)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="ventas" data-field="idcliente">
+                                        <span class="field-name">ID_Cliente (Número)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="ventas" data-field="total">
+                                        <span class="field-name">Total (Moneda)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="ventas" data-field="metodo">
+                                        <span class="field-name">Método_Pago (Texto corto)</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Tabla Detalle_Ventas -->
+                            <div class="table-card" id="tableDetalle">
+                                <h4>
+                                    <span id="checkDetalle" class="checkmark">✓</span>
+                                    📋 Detalle_Ventas
+                                </h4>
+                                <ul class="field-list">
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="detalle" data-field="id">
+                                        <span class="field-name">ID_Detalle (Autonumérico)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="detalle" data-field="idventa">
+                                        <span class="field-name">ID_Venta (Número)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="detalle" data-field="idproducto">
+                                        <span class="field-name">ID_Producto (Número)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="detalle" data-field="cantidad">
+                                        <span class="field-name">Cantidad (Número)</span>
+                                    </li>
+                                    <li class="field-item">
+                                        <input type="checkbox" class="checkbox" data-table="detalle" data-field="subtotal">
+                                        <span class="field-name">Subtotal (Moneda)</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="step2Alert" class="alert"></div>
+
+                    <div class="btn-container">
+                        <button class="btn btn-secondary" onclick="previousStep()">← Anterior</button>
+                        <button class="btn" id="btnStep2" onclick="validateStep2()" disabled>Continuar →</button>
+                    </div>
+                </div>
+
+                <!-- PASO 3: CLAVES PRIMARIAS -->
+                <div class="step-content" id="step3">
+                    <h2>🔑 Paso 3: Establecer Claves Primarias</h2>
+                    
+                    <div class="instruction-box">
+                        <h3>¿Qué es una Clave Primaria?</h3>
+                        <p>
+                            La <strong>clave primaria (Primary Key)</strong> es un campo que identifica de manera única cada registro 
+                            en una tabla. No puede contener valores duplicados ni nulos.
+                        </p>
+                        <p style="margin-top: 15px;">
+                            <strong>En Microsoft Access:</strong> Haz clic derecho sobre el campo y selecciona "Clave principal" 
+                            o usa el icono de llave 🔑 en la cinta de herramientas.
+                        </p>
+                    </div>
+
+                    <div class="simulator-area">
+                        <h3 style="color: #c41e3a; margin-bottom: 25px;">Selecciona las Claves Primarias</h3>
+                        <p style="color: #666; margin-bottom: 35px; font-size: 1.05em;">
+                            Haz clic en el campo que debe ser la clave primaria de cada tabla:
+                        </p>
+
+                        <div class="table-grid">
+                            <div class="table-card" id="pkProductos">
+                                <h4>📦 Productos</h4>
+                                <ul class="field-list">
+                                    <li class="field-item" data-pk="productos" data-correct="true" onclick="selectPK(this)">
+                                        <span class="key-icon">🔑</span>
+                                        <span class="field-name">ID_Producto</span>
+                                    </li>
+                                    <li class="field-item" data-pk="productos" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">Nombre</span>
+                                    </li>
+                                    <li class="field-item" data-pk="productos" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">Categoría</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="table-card" id="pkClientes">
+                                <h4>👥 Clientes</h4>
+                                <ul class="field-list">
+                                    <li class="field-item" data-pk="clientes" data-correct="true" onclick="selectPK(this)">
+                                        <span class="key-icon">🔑</span>
+                                        <span class="field-name">ID_Cliente</span>
+                                    </li>
+                                    <li class="field-item" data-pk="clientes" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">Email</span>
+                                    </li>
+                                    <li class="field-item" data-pk="clientes" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">Nombre</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="table-card" id="pkVentas">
+                                <h4>🛒 Ventas</h4>
+                                <ul class="field-list">
+                                    <li class="field-item" data-pk="ventas" data-correct="true" onclick="selectPK(this)">
+                                        <span class="key-icon">🔑</span>
+                                        <span class="field-name">ID_Venta</span>
+                                    </li>
+                                    <li class="field-item" data-pk="ventas" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">Fecha</span>
+                                    </li>
+                                    <li class="field-item" data-pk="ventas" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">ID_Cliente</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="table-card" id="pkDetalle">
+                                <h4>📋 Detalle_Ventas</h4>
+                                <ul class="field-list">
+                                    <li class="field-item" data-pk="detalle" data-correct="true" onclick="selectPK(this)">
+                                        <span class="key-icon">🔑</span>
+                                        <span class="field-name">ID_Detalle</span>
+                                    </li>
+                                    <li class="field-item" data-pk="detalle" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">ID_Venta</span>
+                                    </li>
+                                    <li class="field-item" data-pk="detalle" data-correct="false" onclick="selectPK(this)">
+                                        <span class="field-name">ID_Producto</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="step3Alert" class="alert"></div>
+
+                    <div class="btn-container">
+                        <button class="btn btn-secondary" onclick="previousStep()">← Anterior</button>
+                        <button class="btn" id="btnStep3" onclick="validateStep3()" disabled>Continuar →</button>
+                    </div>
+                </div>
+
+                <!-- PASO 4: CREAR RELACIONES -->
+                <div class="step-content" id="step4">
+                    <h2>🔗 Paso 4: Crear Relaciones</h2>
+                    
+                    <div class="instruction-box">
+                        <h3>Tipos de Relaciones</h3>
+                        <p>
+                            Las relaciones conectan tablas usando campos comunes (claves primarias y externas).
+                        </p>
+                        <ul>
+                            <li><strong>Uno a Muchos (1:N):</strong> Un registro en la tabla principal puede relacionarse con varios registros en la tabla relacionada.</li>
+                            <li>Ejemplo: Un cliente puede tener muchas ventas, pero cada venta pertenece a un solo cliente.</li>
+                        </ul>
+                        <p style="margin-top: 15px;">
+                            <strong>En Microsoft Access:</strong> Ve a <em>Herramientas de base de datos → Relaciones</em>, 
+                            arrastra el campo de una tabla al campo correspondiente de otra tabla.
+                        </p>
+                    </div>
+
+                    <div class="simulator-area">
+                        <h3 style="color: #c41e3a; margin-bottom: 25px;">Establece las Relaciones</h3>
+                        <p style="color: #666; margin-bottom: 35px; font-size: 1.05em;">
+                            Selecciona cada relación para crearla. Debes crear las 3 relaciones:
+                        </p>
+
+                        <div style="max-width: 900px; margin: 0 auto;">
+                            <div class="relation-option" data-relation="1" onclick="selectRelation(this)">
+                                <input type="checkbox" class="checkbox">
+                                <div class="option-content">
+                                    <div class="option-title">Clientes → Ventas (1:N)</div>
+                                    <div class="option-desc">Un cliente puede realizar muchas ventas</div>
+                                    <div class="option-detail">Campo relacionado: ID_Cliente</div>
+                                </div>
+                            </div>
+
+                            <div class="relation-option" data-relation="2" onclick="selectRelation(this)">
+                                <input type="checkbox" class="checkbox">
+                                <div class="option-content">
+                                    <div class="option-title">Ventas → Detalle_Ventas (1:N)</div>
+                                    <div class="option-desc">Una venta puede incluir muchos productos (líneas de detalle)</div>
+                                    <div class="option-detail">Campo relacionado: ID_Venta</div>
+                                </div>
+                            </div>
+
+                            <div class="relation-option" data-relation="3" onclick="selectRelation(this)">
+                                <input type="checkbox" class="checkbox">
+                                <div class="option-content">
+                                    <div class="option-title">Productos → Detalle_Ventas (1:N)</div>
+                                    <div class="option-desc">Un producto puede aparecer en muchas ventas diferentes</div>
+                                    <div class="option-detail">Campo relacionado: ID_Producto</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="step4Alert" class="alert"></div>
+
+                    <div class="btn-container">
+                        <button class="btn btn-secondary" onclick="previousStep()">← Anterior</button>
+                        <button class="btn" id="btnStep4" onclick="validateStep4()" disabled>Continuar →</button>
+                    </div>
+                </div>
+
+                <!-- PASO 5: INTEGRIDAD REFERENCIAL -->
+                <div class="step-content" id="step5">
+                    <h2>🛡️ Paso 5: Configurar Integridad Referencial</h2>
+                    
+                    <div class="instruction-box">
+                        <h3>¿Qué es la Integridad Referencial?</h3>
+                        <p>
+                            La <strong>integridad referencial</strong> asegura que las relaciones entre tablas 
+                            permanezcan consistentes. Previene acciones que destruirían vínculos entre tablas.
+                        </p>
+                        <ul>
+                            <li><strong>Exigir integridad referencial:</strong> No permite eliminar registros que tengan datos relacionados, ni crear registros "huérfanos"</li>
+                            <li><strong>Actualizar en cascada:</strong> Si cambias una clave primaria, actualiza automáticamente las claves externas</li>
+                            <li><strong>Eliminar en cascada:</strong> Si eliminas un registro, elimina también los registros relacionados</li>
+                        </ul>
+                    </div>
+
+                    <div class="simulator-area">
+                        <h3 style="color: #c41e3a; margin-bottom: 25px;">Selecciona las Opciones de Integridad</h3>
+                        <p style="color: #666; margin-bottom: 35px; font-size: 1.05em;">
+                            Marca las tres opciones que deben activarse en Access:
+                        </p>
+
+                        <div style="max-width: 900px; margin: 0 auto;">
+                            <div class="integrity-option" data-integrity="1" onclick="selectIntegrity(this)">
+                                <input type="checkbox" class="checkbox">
+                                <div class="option-content">
+                                    <div class="option-title">✓ Exigir Integridad Referencial</div>
+                                    <div class="option-desc">
+                                        Evita que se creen "registros huérfanos" (registros con claves externas 
+                                        que no existen en la tabla principal). También previene la eliminación de 
+                                        registros que tienen datos relacionados.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="integrity-option" data-integrity="2" onclick="selectIntegrity(this)">
+                                <input type="checkbox" class="checkbox">
+                                <div class="option-content">
+                                    <div class="option-title">✓ Actualizar Campos Relacionados en Cascada</div>
+                                    <div class="option-desc">
+                                        Si modificas una clave primaria, Access actualiza automáticamente 
+                                        todas las claves externas relacionadas en las tablas dependientes.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="integrity-option" data-integrity="3" onclick="selectIntegrity(this)">
+                                <input type="checkbox" class="checkbox">
+                                <div class="option-content">
+                                    <div class="option-title">✓ Eliminar Registros Relacionados en Cascada</div>
+                                    <div class="option-desc">
+                                        Si eliminas un registro, Access elimina automáticamente todos 
+                                        los registros relacionados en las tablas dependientes.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="warning-box">
+                            <h4>⚠️ Advertencia Importante</h4>
+                            <p>
+                                La opción "Eliminar en cascada" debe usarse con precaución. Si eliminas 
+                                un cliente, se eliminarán <strong>TODAS</strong> sus ventas y detalles de ventas automáticamente. 
+                                Esto puede resultar en la pérdida de datos importantes si no se maneja cuidadosamente.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="step5Alert" class="alert"></div>
+
+                    <div class="btn-container">
+                        <button class="btn btn-secondary" onclick="previousStep()">← Anterior</button>
+                        <button class="btn" id="btnStep5" onclick="validateStep5()" disabled>Ver Diagrama Final →</button>
+                    </div>
+                </div>
+
+                <!-- PASO 6: DIAGRAMA FINAL -->
+                <div class="step-content" id="step6">
+                    <h2>📊 Paso 6: Diagrama de Relaciones Completo</h2>
+                    
+                    <div class="instruction-box">
+                        <h3>Verificar el Diagrama</h3>
+                        <p>
+                            En Microsoft Access, ve a <strong>Herramientas de base de datos → Relaciones</strong> 
+                            para ver el diagrama completo de tu base de datos. Debe verse similar a este:
+                        </p>
+                    </div>
+
+                    <div class="simulator-area">
+                        <h3 style="color: #c41e3a; text-align: center; margin-bottom: 40px; font-size: 2.2em;">
+                            🎉 ¡Base de Datos Completada Exitosamente!
+                        </h3>
+
+                        <div class="diagram-container">
+                            <div class="diagram-canvas">
+                                <!-- Tabla Clientes -->
+                                <div class="table-box" style="left: 60px; top: 60px;">
+                                    <h5>👥 Clientes</h5>
+                                    <div class="table-fields">
+                                        <div class="table-field pk-field">🔑 ID_Cliente</div>
+                                        <div class="table-field">Nombre</div>
+                                        <div class="table-field">Apellido</div>
+                                        <div class="table-field">Email</div>
+                                        <div class="table-field">Teléfono</div>
+                                        <div class="table-field">Dirección</div>
+                                    </div>
+                                </div>
+
+                                <!-- Tabla Ventas -->
+                                <div class="table-box" style="left: 400px; top: 60px;">
+                                    <h5>🛒 Ventas</h5>
+                                    <div class="table-fields">
+                                        <div class="table-field pk-field">🔑 ID_Venta</div>
+                                        <div class="table-field">Fecha</div>
+                                        <div class="table-field fk-field">🔗 ID_Cliente</div>
+                                        <div class="table-field">Total</div>
+                                        <div class="table-field">Método_Pago</div>
+                                    </div>
+                                </div>
+
+                                <!-- Tabla Detalle_Ventas -->
+                                <div class="table-box" style="left: 400px; top: 360px;">
+                                    <h5>📋 Detalle_Ventas</h5>
+                                    <div class="table-fields">
+                                        <div class="table-field pk-field">🔑 ID_Detalle</div>
+                                        <div class="table-field fk-field">🔗 ID_Venta</div>
+                                        <div class="table-field fk-field">🔗 ID_Producto</div>
+                                        <div class="table-field">Cantidad</div>
+                                        <div class="table-field">Subtotal</div>
+                                    </div>
+                                </div>
+
+                                <!-- Tabla Productos -->
+                                <div class="table-box" style="left: 720px; top: 360px;">
+                                    <h5>📦 Productos</h5>
+                                    <div class="table-fields">
+                                        <div class="table-field pk-field">🔑 ID_Producto</div>
+                                        <div class="table-field">Nombre</div>
+                                        <div class="table-field">Precio</div>
+                                        <div class="table-field">Stock</div>
+                                        <div class="table-field">Categoría</div>
+                                    </div>
+                                </div>
+
+                                <!-- SVG para las líneas de relación -->
+                                <svg>
+                                    <!-- Clientes → Ventas (1:N) -->
+                                    <line x1="300" y1="140" x2="400" y2="140" class="relationship-line"/>
+                                    <circle cx="300" cy="140" r="6" class="relationship-circle"/>
+                                    <text x="330" y="130" class="relationship-label">1</text>
+                                    <text x="375" y="130" class="relationship-label">N</text>
+                                    
+                                    <!-- Ventas → Detalle_Ventas (1:N) -->
+                                    <line x1="500" y1="255" x2="500" y2="360" class="relationship-line"/>
+                                    <circle cx="500" cy="255" r="6" class="relationship-circle"/>
+                                    <text x="515" y="290" class="relationship-label">1</text>
+                                    <text x="515" y="340" class="relationship-label">N</text>
+                                    
+                                    <!-- Productos → Detalle_Ventas (1:N) -->
+                                    <line x1="720" y1="435" x2="640" y2="435" class="relationship-line"/>
+                                    <circle cx="720" cy="435" r="6" class="relationship-circle"/>
+                                    <text x="665" y="425" class="relationship-label">1</text>
+                                    <text x="645" y="425" class="relationship-label">N</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="success-box">
+                            <h3>✅ Puntos Clave Completados</h3>
+                            <ul>
+                                <li>✓ 4 tablas creadas con todos sus campos y tipos de datos</li>
+                                <li>✓ Claves primarias establecidas correctamente en cada tabla</li>
+                                <li>✓ 3 relaciones uno a muchos (1:N) configuradas</li>
+                                <li>✓ Integridad referencial activada en todas las relaciones</li>
+                                <li>✓ Actualización y eliminación en cascada configuradas</li>
+                                <li>✓ Diagrama de relaciones verificado</li>
+                            </ul>
+                        </div>
+
+                        <div class="legend-box">
+                            <h3>📝 Leyenda del Diagrama</h3>
+                            <div class="legend-grid">
+                                <div class="legend-item">
+                                    <span style="font-size: 1.5em;">🔑</span>
+                                    <strong>Clave Primaria (Primary Key)</strong>
+                                </div>
+                                <div class="legend-item">
+                                    <span style="font-size: 1.5em;">🔗</span>
+                                    <strong>Clave Externa (Foreign Key)</strong>
+                                </div>
+                                <div class="legend-item">
+                                    <span style="font-size: 1.5em; color: #c41e3a;">━━</span>
+                                    <strong>Relación Uno a Muchos (1:N)</strong>
+                                </div>
+                                <div class="legend-item">
+                                    <span style="font-size: 1.5em;">●</span>
+                                    <strong>Lado "Uno" de la relación</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-container">
+                        <button class="btn btn-secondary" onclick="previousStep()">← Anterior</button>
+                        <button class="btn" onclick="downloadSQL()">📥 Descargar Script SQL</button>
+                        <button class="btn" onclick="resetSimulator()">🔄 Reiniciar Simulador</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>Desarrollado por Ing. Juana Altagracia Paulino</strong></p>
+            <p>Centro Educativo Nuestra Sra. De la Altagracia</p>
+            <p style="margin-top: 15px; opacity: 0.7;">Módulo: Desarrollo y Administración de Aplicaciones Informáticas</p>
+        </footer>
+    </div>
+
+    <script>
+        // ==================== ESTADO GLOBAL ====================
+        let currentStep = 1;
+        const totalSteps = 6;
+        let completedSteps = [1];
+
+        // Validación de tablas - Paso 2
+        const tableProgress = {
+            productos: new Set(),
+            clientes: new Set(),
+            ventas: new Set(),
+            detalle: new Set()
+        };
+
+        // Claves primarias - Paso 3
+        const primaryKeys = {
+            productos: false,
+            clientes: false,
+            ventas: false,
+            detalle: false
+        };
+
+        // Relaciones - Paso 4
+        const relations = {
+            1: false,
+            2: false,
+            3: false
+        };
+
+        // Integridad - Paso 5
+        const integrity = {
+            1: false,
+            2: false,
+            3: false
+        };
+
+        // ==================== FUNCIONES DE NAVEGACIÓN ====================
+        function updateProgress() {
+            const progress = (completedSteps.length / totalSteps) * 100;
+            const progressFill = document.getElementById('progressFill');
+            progressFill.style.width = progress + '%';
+            progressFill.textContent = Math.round(progress) + '%';
+        }
+
+        function goToStep(step) {
+            if (step < 1 || step > totalSteps) return;
+            
+            // Ocultar contenido actual
+            document.querySelectorAll('.step-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Mostrar nuevo contenido
+            document.getElementById('step' + step).classList.add('active');
+            
+            // Actualizar navegación lateral
+            document.querySelectorAll('.step-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector('[data-step="' + step + '"]').classList.add('active');
+            
+            // Actualizar mini-steps
+            document.querySelectorAll('.mini-step').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector('[data-mini="' + step + '"]').classList.add('active');
+            
+            currentStep = step;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) {
+                goToStep(currentStep + 1);
+            }
+        }
+
+        function previousStep() {
+            if (currentStep > 1) {
+                goToStep(currentStep - 1);
+            }
+        }
+
+        function markStepCompleted(step) {
+            if (!completedSteps.includes(step)) {
+                completedSteps.push(step);
+                completedSteps.sort((a, b) => a - b);
+            }
+            
+            const stepItem = document.querySelector('[data-step="' + step + '"]');
+            const miniStep = document.querySelector('[data-mini="' + step + '"]');
+            
+            if (stepItem) stepItem.classList.add('completed');
+            if (miniStep) miniStep.classList.add('completed');
+            
+            updateProgress();
+        }
+
+        // ==================== PASO 2: VALIDACIÓN DE TABLAS ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('[data-table]').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const table = this.dataset.table;
+                    const field = this.dataset.field;
+                    
+                    if (this.checked) {
+                        tableProgress[table].add(field);
+                        this.parentElement.classList.add('added');
+                    } else {
+                        tableProgress[table].delete(field);
+                        this.parentElement.classList.remove('added');
+                    }
+                    
+                    checkStep2Complete();
+                });
+            });
+        });
+
+        function checkStep2Complete() {
+            const expectedFields = {
+                productos: 5,
+                clientes: 6,
+                ventas: 5,
+                detalle: 5
+            };
+            
+            let allComplete = true;
+            
+            for (let table in expectedFields) {
+                const complete = tableProgress[table].size === expectedFields[table];
+                const tableName = table.charAt(0).toUpperCase() + table.slice(1);
+                const card = document.getElementById('table' + tableName);
+                const check = document.getElementById('check' + tableName);
+                
+                if (complete) {
+                    if (card) card.classList.add('completed');
+                    if (check) check.style.display = 'inline';
+                } else {
+                    if (card) card.classList.remove('completed');
+                    if (check) check.style.display = 'none';
+                    allComplete = false;
+                }
+            }
+            
+            const btnStep2 = document.getElementById('btnStep2');
+            if (btnStep2) btnStep2.disabled = !allComplete;
+        }
+
+        function validateStep2() {
+            const alert = document.getElementById('step2Alert');
+            alert.className = 'alert success';
+            alert.textContent = '✅ ¡Excelente! Has creado todas las tablas correctamente con sus campos y tipos de datos.';
+            
+            markStepCompleted(2);
+            
+            setTimeout(() => {
+                nextStep();
+            }, 1500);
+        }
+
+        // ==================== PASO 3: CLAVES PRIMARIAS ====================
+        function selectPK(element) {
+            const table = element.dataset.pk;
+            const isCorrect = element.dataset.correct === 'true';
+            
+            // Limpiar selecciones anteriores
+            document.querySelectorAll(`[data-pk="${table}"]`).forEach(item => {
+                item.classList.remove('added');
+                item.style.background = '';
+            });
+            
+            if (isCorrect) {
+                element.classList.add('added');
+                element.style.background = 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)';
+                primaryKeys[table] = true;
+                
+                const tableName = table.charAt(0).toUpperCase() + table.slice(1);
+                const card = document.getElementById('pk' + tableName);
+                if (card) card.classList.add('completed');
+            } else {
+                element.style.background = 'linear-gradient(135deg, #fee 0%, #fecaca 100%)';
+                primaryKeys[table] = false;
+                
+                setTimeout(() => {
+                    element.style.background = '';
+                }, 1000);
+            }
+            
+            checkStep3Complete();
+        }
+
+        function checkStep3Complete() {
+            const allSelected = Object.values(primaryKeys).every(v => v === true);
+            const btnStep3 = document.getElementById('btnStep3');
+            if (btnStep3) btnStep3.disabled = !allSelected;
+        }
+
+        function validateStep3() {
+            const alert = document.getElementById('step3Alert');
+            alert.className = 'alert success';
+            alert.textContent = '✅ ¡Perfecto! Has establecido todas las claves primarias correctamente.';
+            
+            markStepCompleted(3);
+            
+            setTimeout(() => {
+                nextStep();
+            }, 1500);
+        }
+
+        // ==================== PASO 4: RELACIONES ====================
+        function selectRelation(element) {
+            const relation = element.dataset.relation;
+            const checkbox = element.querySelector('input[type="checkbox"]');
+            
+            checkbox.checked = !checkbox.checked;
+            relations[relation] = checkbox.checked;
+            
+            if (checkbox.checked) {
+                element.classList.add('selected');
+            } else {
+                element.classList.remove('selected');
+            }
+            
+            checkStep4Complete();
+        }
+
+        function checkStep4Complete() {
+            const allSelected = Object.values(relations).every(v => v === true);
+            const btnStep4 = document.getElementById('btnStep4');
+            if (btnStep4) btnStep4.disabled = !allSelected;
+        }
+
+        function validateStep4() {
+            const alert = document.getElementById('step4Alert');
+            alert.className = 'alert success';
+            alert.textContent = '✅ ¡Excelente! Has creado todas las relaciones uno a muchos correctamente.';
+            
+            markStepCompleted(4);
+            
+            setTimeout(() => {
+                nextStep();
+            }, 1500);
+        }
+
+        // ==================== PASO 5: INTEGRIDAD REFERENCIAL ====================
+        function selectIntegrity(element) {
+            const option = element.dataset.integrity;
+            const checkbox = element.querySelector('input[type="checkbox"]');
+            
+            checkbox.checked = !checkbox.checked;
+            integrity[option] = checkbox.checked;
+            
+            if (checkbox.checked) {
+                element.classList.add('selected');
+            } else {
+                element.classList.remove('selected');
+            }
+            
+            checkStep5Complete();
+        }
+
+        function checkStep5Complete() {
+            const allSelected = Object.values(integrity).every(v => v === true);
+            const btnStep5 = document.getElementById('btnStep5');
+            if (btnStep5) btnStep5.disabled = !allSelected;
+        }
+
+        function validateStep5() {
+            const alert = document.getElementById('step5Alert');
+            alert.className = 'alert success';
+            alert.textContent = '✅ ¡Perfecto! Has configurado la integridad referencial correctamente con todas las opciones necesarias.';
+            
+            markStepCompleted(5);
+            markStepCompleted(6);
+            
+            setTimeout(() => {
+                nextStep();
+            }, 1500);
+        }
+
+        // ==================== UTILIDADES ====================
+        function resetSimulator() {
+            if (confirm('¿Estás seguro de que deseas reiniciar el simulador?\n\nSe perderá todo el progreso actual.')) {
+                location.reload();
+            }
+        }
+
+        function downloadSQL() {
+            const sqlContent = `-- =====================================================
+-- SCRIPT SQL PARA MICROSOFT ACCESS
+-- Sistema de Gestión de Ventas
+-- Ing. Juana Altagracia Paulino
+-- Centro Educativo Nuestra Sra. De la Altagracia
+-- =====================================================
+
+-- INSTRUCCIONES DE USO:
+-- 1. Abre Microsoft Access y crea una nueva base de datos en blanco
+-- 2. Ve a Crear → Diseño de consulta
+-- 3. Cierra la ventana "Mostrar tabla"
+-- 4. Haz clic en "Vista SQL"
+-- 5. Copia y pega cada sección de este script
+-- 6. Ejecuta cada tabla por separado
+-- 7. Luego crea las relaciones desde la interfaz gráfica
+
+-- =====================================================
+-- PASO 1: CREAR TABLAS
+-- =====================================================
+
+-- Tabla: Productos
+CREATE TABLE Productos (
+    ID_Producto AUTOINCREMENT PRIMARY KEY,
+    Nombre TEXT(100) NOT NULL,
+    Precio CURRENCY NOT NULL,
+    Stock INTEGER NOT NULL,
+    Categoria TEXT(50)
+);
+
+-- Tabla: Clientes
+CREATE TABLE Clientes (
+    ID_Cliente AUTOINCREMENT PRIMARY KEY,
+    Nombre TEXT(50) NOT NULL,
+    Apellido TEXT(50) NOT NULL,
+    Email TEXT(100),
+    Telefono TEXT(20),
+    Direccion TEXT(200)
+);
+
+-- Tabla: Ventas
+CREATE TABLE Ventas (
+    ID_Venta AUTOINCREMENT PRIMARY KEY,
+    Fecha DATETIME NOT NULL,
+    ID_Cliente INTEGER NOT NULL,
+    Total CURRENCY NOT NULL,
+    Metodo_Pago TEXT(30)
+);
+
+-- Tabla: Detalle_Ventas
+CREATE TABLE Detalle_Ventas (
+    ID_Detalle AUTOINCREMENT PRIMARY KEY,
+    ID_Venta INTEGER NOT NULL,
+    ID_Producto INTEGER NOT NULL,
+    Cantidad INTEGER NOT NULL,
+    Subtotal CURRENCY NOT NULL
+);
+
+-- =====================================================
+-- PASO 2: CREAR RELACIONES (En la interfaz gráfica)
+-- =====================================================
+
+-- Ve a: Herramientas de base de datos → Relaciones
+-- 
+-- Relaciones a crear:
+-- 1. Clientes.ID_Cliente → Ventas.ID_Cliente (1:N)
+-- 2. Ventas.ID_Venta → Detalle_Ventas.ID_Venta (1:N)
+-- 3. Productos.ID_Producto → Detalle_Ventas.ID_Producto (1:N)
+--
+-- Para cada relación, activa:
+-- ✓ Exigir integridad referencial
+-- ✓ Actualizar en cascada los campos relacionados
+-- ✓ Eliminar en cascada los registros relacionados
+
+-- =====================================================
+-- PASO 3: DATOS DE EJEMPLO (OPCIONAL)
+-- =====================================================
+
+-- Productos de ejemplo
+INSERT INTO Productos (Nombre, Precio, Stock, Categoria) VALUES
+('Laptop Dell XPS 13', 1200.00, 15, 'Computadoras'),
+('Mouse Logitech MX Master', 99.99, 50, 'Accesorios'),
+('Teclado Mecánico Corsair', 149.99, 30, 'Accesorios'),
+('Monitor Samsung 27"', 299.99, 20, 'Monitores'),
+('Auriculares Sony WH-1000XM4', 349.99, 25, 'Audio');
+
+-- Clientes de ejemplo
+INSERT INTO Clientes (Nombre, Apellido, Email, Telefono, Direccion) VALUES
+('Juan', 'Pérez', 'juan.perez@email.com', '809-555-0101', 'Calle Principal #123'),
+('María', 'García', 'maria.garcia@email.com', '809-555-0102', 'Av. Independencia #456'),
+('Carlos', 'Rodríguez', 'carlos.rodriguez@email.com', '809-555-0103', 'Calle Duarte #789'),
+('Ana', 'Martínez', 'ana.martinez@email.com', '809-555-0104', 'Av. 27 de Febrero #321'),
+('Luis', 'Sánchez', 'luis.sanchez@email.com', '809-555-0105', 'Calle Mella #654');
+
+-- Ventas de ejemplo
+INSERT INTO Ventas (Fecha, ID_Cliente, Total, Metodo_Pago) VALUES
+(#01/15/2025#, 1, 1299.99, 'Tarjeta de Crédito'),
+(#01/16/2025#, 2, 449.98, 'Efectivo'),
+(#01/17/2025#, 3, 299.99, 'Transferencia'),
+(#01/18/2025#, 4, 1549.98, 'Tarjeta de Débito'),
+(#01/19/2025#, 5, 99.99, 'Efectivo');
+
+-- Detalle de ventas de ejemplo
+INSERT INTO Detalle_Ventas (ID_Venta, ID_Producto, Cantidad, Subtotal) VALUES
+(1, 1, 1, 1200.00),
+(1, 2, 1, 99.99),
+(2, 3, 1, 149.99),
+(2, 4, 1, 299.99),
+(3, 4, 1, 299.99),
+(4, 1, 1, 1200.00),
+(4, 5, 1, 349.99),
+(5, 2, 1, 99.99);
+
+-- =====================================================
+-- CONSULTAS ÚTILES PARA VERIFICAR
+-- =====================================================
+
+-- Ver todos los productos
+-- SELECT * FROM Productos;
+
+-- Ver ventas con información del cliente
+-- SELECT V.ID_Venta, V.Fecha, C.Nombre, C.Apellido, V.Total, V.Metodo_Pago
+-- FROM Ventas AS V
+-- INNER JOIN Clientes AS C ON V.ID_Cliente = C.ID_Cliente;
+
+-- Ver detalle de una venta específica
+-- SELECT V.ID_Venta, V.Fecha, P.Nombre, DV.Cantidad, DV.Subtotal
+-- FROM ((Ventas AS V
+-- INNER JOIN Detalle_Ventas AS DV ON V.ID_Venta = DV.ID_Venta)
+-- INNER JOIN Productos AS P ON DV.ID_Producto = P.ID_Producto)
+-- WHERE V.ID_Venta = 1;
+
+-- Total de ventas por cliente
+-- SELECT C.Nombre, C.Apellido, COUNT(V.ID_Venta) AS Total_Ventas, SUM(V.Total) AS Monto_Total
+-- FROM Clientes AS C
+-- LEFT JOIN Ventas AS V ON C.ID_Cliente = V.ID_Cliente
+-- GROUP BY C.ID_Cliente, C.Nombre, C.Apellido;
+
+-- =====================================================
+-- FIN DEL SCRIPT
+-- =====================================================
+`;
+            
+            // Crear el blob y descargar
+            const blob = new Blob([sqlContent], { type: 'text/plain;charset=utf-8' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'GestionVentas_Access.sql';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            
+            // Mostrar mensaje de éxito
+            alert('✅ Script SQL descargado exitosamente!\n\nAhora puedes:\n1. Abrir Microsoft Access\n2. Crear una nueva base de datos\n3. Importar este script SQL\n\nRevisa la guía completa para más instrucciones.');
+        }
+
+        // Navegación mediante clicks en los pasos
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.step-item, .mini-step').forEach(item => {
+                item.addEventListener('click', function() {
+                    const step = parseInt(this.dataset.step || this.dataset.mini);
+                    
+                    // Solo permitir ir a pasos completados o el siguiente
+                    if (completedSteps.includes(step) || step === currentStep) {
+                        goToStep(step);
+                    }
+                });
+            });
+        });
+
+        // Inicializar
+        updateProgress();
+    </script>
+</body>
+</html>
